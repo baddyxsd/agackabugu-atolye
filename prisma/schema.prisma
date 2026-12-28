@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  OWNER
+  ADMIN
+  USER
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id                String    @id @default(cuid())
+  name              String
+  email             String    @unique
+  passwordHash      String
+  role              UserRole  @default(USER)
+  mustChangePassword Boolean @default(true)
+  createdAt         DateTime  @default(now())
+  sessions          Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  category    String
+  price       Float
+  stock       Int      @default(0)
+  isActive    Boolean  @default(true)
+  unit        String   @default("adet")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  orderItems  Order[]
+}
+
+model Order {
+  id          Int             @id @default(autoincrement())
+  number      Int             @unique
+  customer    String
+  productId   String
+  product     Product         @relation(fields: [productId], references: [id])
+  quantity    Int             @default(1)
+  total       Float
+  stage       String          @default("BEKLIYOR")
+  soldAt      DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
