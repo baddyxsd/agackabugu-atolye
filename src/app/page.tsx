@@ -55,8 +55,12 @@ export default function Home() {
     setBusy(true); setNotice("");
     try {
       const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
-      const result = await response.json();
+      const result = await response.json().catch(() => null) as { error?: string; user?: AppUser } | null;
+      if (!result || typeof result !== "object" || Array.isArray(result)) {
+        throw new Error(`Giriş hizmeti geçerli yanıt vermedi (HTTP ${response.status}). Lütfen tekrar deneyin.`);
+      }
       if (!response.ok) throw new Error(result.error || "Giriş yapılamadı.");
+      if (!result.user || typeof result.user.role !== "string") throw new Error("Giriş yanıtı eksik. Lütfen tekrar deneyin.");
       setUser(result.user); setView(result.user.role === "USER" ? "Üretim Takibi" : "Genel Bakış"); await refresh();
       if (result.user.mustChangePassword) setModal("password");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Giriş yapılamadı."); }
